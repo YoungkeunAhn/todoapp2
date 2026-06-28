@@ -4,23 +4,44 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>카테고리 Todo</title>
+    <script>
+      (() => {
+        const storageKey = "todo-app-theme";
+        const savedTheme = localStorage.getItem(storageKey);
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        const theme = savedTheme || systemTheme;
+
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header class="app-header">
-      <div>
-        <p class="eyebrow">Supabase Todo</p>
-        <h1>카테고리 Todo</h1>
-        <p class="header-copy">밀린 일과 오늘 할 일을 놓치지 않게 관리합니다.</p>
-      </div>
-      <button id="refresh-button" class="ghost-button" type="button">새로고침</button>
-    </header>
+    <div class="app-frame">
+      <button
+        id="sidebar-toggle-button"
+        class="icon-button mobile-menu-button"
+        type="button"
+        aria-label="사이드바 열기"
+        aria-controls="app-sidebar"
+        aria-expanded="false"
+      >
+        <span class="menu-icon" aria-hidden="true"></span>
+      </button>
 
-    <main class="app-shell">
-      <section id="message" class="message" aria-live="polite" hidden></section>
+      <div class="sidebar-overlay" aria-hidden="true"></div>
 
-      <section class="layout-grid">
-        <aside class="panel category-panel" aria-labelledby="category-title">
+      <aside id="app-sidebar" class="app-sidebar" aria-label="앱 사이드바">
+        <div class="sidebar-brand">
+          <span class="brand-mark" aria-hidden="true">T</span>
+          <div>
+            <p class="eyebrow">Supabase Todo</p>
+            <h1>카테고리 Todo</h1>
+          </div>
+        </div>
+
+        <section class="sidebar-section category-panel" aria-labelledby="category-title">
           <div class="section-heading">
             <div>
               <p class="eyebrow">Categories</p>
@@ -37,10 +58,34 @@
           </form>
 
           <div id="category-list" class="category-list" aria-live="polite"></div>
-        </aside>
+        </section>
+
+        <div class="sidebar-note">
+          <strong>Focus view</strong>
+          <p>선택한 날짜를 기준으로 밀린 일과 오늘 해야 할 일을 나눠 보여줍니다.</p>
+        </div>
+      </aside>
+
+      <main class="app-shell">
+        <header class="app-header">
+          <div>
+            <p class="eyebrow">Workspace</p>
+            <h1>오늘의 실행 목록</h1>
+            <p class="header-copy">카테고리별 진행 상황과 날짜별 할 일을 한 화면에서 관리합니다.</p>
+          </div>
+          <div class="header-actions">
+            <button id="theme-toggle-button" class="ghost-button theme-toggle" type="button" aria-pressed="false">
+              <span class="theme-toggle-dot" aria-hidden="true"></span>
+              <span class="theme-toggle-text">Light</span>
+            </button>
+            <button id="refresh-button" class="ghost-button" type="button">새로고침</button>
+          </div>
+        </header>
+
+        <section id="message" class="message" aria-live="polite" hidden></section>
 
         <section class="main-column">
-          <section class="panel" aria-labelledby="todo-form-title">
+          <section class="panel quick-add-panel" aria-labelledby="todo-form-title">
             <div class="section-heading">
               <div>
                 <p class="eyebrow">New Todo</p>
@@ -66,7 +111,7 @@
                 <input id="todo-date" name="todoDate" type="date" />
               </div>
 
-              <button type="submit">할 일 추가</button>
+              <button type="submit">추가</button>
             </form>
           </section>
 
@@ -96,7 +141,7 @@
               <div class="section-heading">
                 <div>
                   <p class="eyebrow">Overdue</p>
-                  <h2>밀린 할 일</h2>
+                  <h2>밀린 일</h2>
                 </div>
                 <span id="overdue-count" class="count-badge">0</span>
               </div>
@@ -106,8 +151,8 @@
             <article class="panel todo-panel today">
               <div class="section-heading">
                 <div>
-                  <p class="eyebrow">Today</p>
-                  <h2>오늘 할 일</h2>
+                  <p class="eyebrow">Selected Date</p>
+                  <h2>선택한 날짜의 할 일</h2>
                 </div>
                 <span id="today-count" class="count-badge">0</span>
               </div>
@@ -115,11 +160,85 @@
             </article>
           </section>
         </section>
-      </section>
-    </main>
+      </main>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
     <script src="./app.js"></script>
+    <script>
+      (() => {
+        const storageKey = "todo-app-theme";
+        const root = document.documentElement;
+        const body = document.body;
+        const themeButton = document.querySelector("#theme-toggle-button");
+        const themeText = themeButton.querySelector(".theme-toggle-text");
+        const sidebarButton = document.querySelector("#sidebar-toggle-button");
+        const sidebarOverlay = document.querySelector(".sidebar-overlay");
+        const desktopQuery = window.matchMedia("(min-width: 921px)");
+
+        const getSystemTheme = () => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        const getStoredTheme = () => localStorage.getItem(storageKey);
+
+        const applyTheme = (theme, shouldStore) => {
+          root.dataset.theme = theme;
+          root.style.colorScheme = theme;
+          themeButton.setAttribute("aria-pressed", String(theme === "dark"));
+          themeText.textContent = theme === "dark" ? "Dark" : "Light";
+
+          if (shouldStore) {
+            localStorage.setItem(storageKey, theme);
+          }
+        };
+
+        const closeSidebar = () => {
+          body.classList.remove("is-sidebar-open");
+          sidebarButton.setAttribute("aria-expanded", "false");
+          sidebarButton.setAttribute("aria-label", "사이드바 열기");
+        };
+
+        const openSidebar = () => {
+          body.classList.add("is-sidebar-open");
+          sidebarButton.setAttribute("aria-expanded", "true");
+          sidebarButton.setAttribute("aria-label", "사이드바 닫기");
+        };
+
+        applyTheme(getStoredTheme() || root.dataset.theme || getSystemTheme(), false);
+
+        themeButton.addEventListener("click", () => {
+          const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+          applyTheme(nextTheme, true);
+        });
+
+        sidebarButton.addEventListener("click", () => {
+          if (body.classList.contains("is-sidebar-open")) {
+            closeSidebar();
+            return;
+          }
+
+          openSidebar();
+        });
+
+        sidebarOverlay.addEventListener("click", closeSidebar);
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            closeSidebar();
+          }
+        });
+
+        desktopQuery.addEventListener("change", (event) => {
+          if (event.matches) {
+            closeSidebar();
+          }
+        });
+
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+          if (!getStoredTheme()) {
+            applyTheme(getSystemTheme(), false);
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
