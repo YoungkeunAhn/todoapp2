@@ -1,0 +1,4 @@
+window.TODO_APP_CONFIG = {
+  SUPABASE_URL: "https://wfuogfkgvmblklqvlgrc.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndmdW9nZmtndm1ibGtscXZsZ3JjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODAyODksImV4cCI6MjA5ODE1NjI4OX0.6310ATdCFmw1AJIc8hnrD_FXBlJS91Gj5VnoMM-8Efs",
+};
